@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graduate Admissions - Complete Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#111827;--accent:#3b82f6;--text:#f1f5f9;--dim:#94a3b8;--border:#1e293b;--success:#10b981;--warning:#f59e0b;--danger:#ef4444}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.nav{position:sticky;top:0;z-index:1000;background:rgba(17,24,39,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);box-shadow:0 4px 20px rgba(0,0,0,0.5)}
+.nav-tabs{display:flex;max-width:1800px;margin:0 auto;padding:0 20px;gap:4px;overflow-x:auto}
+.nav-tab{padding:20px 32px;background:transparent;color:var(--dim);border:none;border-bottom:3px solid transparent;cursor:pointer;font-size:1.1em;font-weight:600;transition:all 0.3s;white-space:nowrap}
+.nav-tab:hover{color:var(--accent);background:rgba(59,130,246,0.05)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(59,130,246,0.08)}
+.container{max-width:1800px;margin:0 auto;padding:40px 20px}
+.tab-content{display:none;animation:fadeIn 0.5s}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.header{text-align:center;margin-bottom:50px}
+.header h1{font-size:3.5em;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--success));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:15px}
+.header p{font-size:1.2em;color:var(--dim);font-weight:300}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-bottom:50px}
+.stat-card{background:var(--card);padding:30px;border-radius:16px;border:1px solid var(--border);text-align:center;transition:all 0.3s}
+.stat-card:hover{transform:translateY(-5px);box-shadow:0 20px 40px rgba(59,130,246,0.15);border-color:var(--accent)}
+.stat-value{font-size:3em;font-weight:800;margin-bottom:10px;background:linear-gradient(135deg,var(--accent),var(--success));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{font-size:0.9em;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));gap:25px;margin-bottom:40px}
+.chart-card{background:var(--card);padding:30px;border-radius:16px;border:1px solid var(--border);transition:all 0.3s}
+.chart-card:hover{border-color:var(--accent);box-shadow:0 10px 30px rgba(59,130,246,0.1)}
+.chart-card.full{grid-column:1/-1}
+.chart-title{font-size:1.5em;font-weight:700;margin-bottom:25px;color:var(--text)}
+canvas{max-height:400px;width:100%!important;height:auto!important}
+.info-box{background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(16,185,129,0.08));border:1px solid rgba(59,130,246,0.3);padding:25px;border-radius:12px;margin-bottom:40px}
+.info-box h3{font-size:1.3em;margin-bottom:12px;color:var(--accent)}
+.info-box p,.info-box li{line-height:1.8;color:var(--dim);font-size:1.05em}
+.alert-box{background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(239,68,68,0.08));border:1px solid rgba(245,158,11,0.3);padding:25px;border-radius:12px;margin-bottom:40px}
+.alert-box h3{color:var(--warning);font-size:1.3em;margin-bottom:12px}
+.data-table{width:100%;border-collapse:collapse;margin:30px 0;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.data-table thead tr{background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(16,185,129,0.15))}
+.data-table th{padding:18px 20px;text-align:left;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-size:0.9em}
+.data-table td{padding:16px 20px;border-bottom:1px solid var(--border);color:var(--dim)}
+.data-table tbody tr:hover{background:rgba(59,130,246,0.05)}
+.positive{color:var(--success);font-weight:700}
+.negative{color:var(--danger);font-weight:700}
+.neutral{color:var(--warning);font-weight:700}
+.major-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:40px}
+.major-card{background:var(--card);padding:25px;border-radius:12px;border:1px solid var(--border);transition:all 0.3s}
+.major-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 25px rgba(59,130,246,0.15)}
+.major-card.selective{border-left:4px solid var(--danger)}
+.major-card.moderate{border-left:4px solid var(--warning)}
+.major-card.favorable{border-left:4px solid var(--success)}
+.major-title{font-size:1.3em;font-weight:700;margin-bottom:15px;color:var(--text)}
+.major-stats{display:flex;justify-content:space-between;margin-top:15px;padding-top:15px;border-top:1px solid var(--border)}
+.major-stat{text-align:center}
+.major-stat-value{font-size:1.5em;font-weight:700;color:var(--accent)}
+.major-stat-label{font-size:0.85em;color:var(--dim);margin-top:5px}
+@media (max-width:1200px){.charts-grid{grid-template-columns:1fr}.header h1{font-size:3em}}
+@media (max-width:768px){.header h1{font-size:2.5em}.nav-tabs{padding:0 10px}.nav-tab{padding:16px 20px;font-size:1em}}
+</style>
+</head>
+<body>
+<div class="nav">
+<div class="nav-tabs">
+<button class="nav-tab active" onclick="showTab('overall')">📊 Overall</button>
+<button class="nav-tab" onclick="showTab('domestic')">🇺🇸 Domestic</button>
+<button class="nav-tab" onclick="showTab('international')">🌍 International</button>
+<button class="nav-tab" onclick="showTab('by-course')">🎯 By Course</button>
+</div>
+</div>
+<div class="container">
+
+<!-- OVERALL TAB -->
+<div id="overall" class="tab-content active">
+<div class="header">
+<h1>📊 Graduate Admissions</h1>
+<p>Complete Analysis - NO GPA Conversions</p>
+</div>
+<div class="alert-box">
+<h3>⚠️ Data Quality</h3>
+<p><strong>Missing: 1,959/2,520 (77.7%)</strong> - Excluded from analysis</p>
+<p><strong>Domestic:</strong> USA+PeResid+Unk = 88 students</p>
+<p><strong>International:</strong> Intl = 473 students</p>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-value">2,520</div><div class="stat-label">Total Apps</div></div>
+<div class="stat-card"><div class="stat-value">561</div><div class="stat-label">Complete</div></div>
+<div class="stat-card"><div class="stat-value">305</div><div class="stat-label">Admitted</div></div>
+<div class="stat-card"><div class="stat-value">54.4%</div><div class="stat-label">Overall Rate</div></div>
+</div>
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">Distribution by Type</div>
+<canvas id="overallDist"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">Acceptance by Type</div>
+<canvas id="overallComp"></canvas>
+</div>
+</div>
+<div class="chart-card full">
+<div class="chart-title">📈 Acceptance Trend by GPA Range</div>
+<canvas id="overallTrend"></canvas>
+</div>
+<div class="chart-card full">
+<div class="chart-title">📊 Student Distribution Histogram</div>
+<canvas id="overallHist"></canvas>
+</div>
+<div class="chart-card full">
+<div class="chart-title">🎲 3D-Style Comparison (Grouped)</div>
+<canvas id="overall3D"></canvas>
+</div>
+</div>
+
+<!-- DOMESTIC TAB -->
+<div id="domestic" class="tab-content">
+<div class="header">
+<h1>🇺🇸 Domestic Students</h1>
+<p>USA, PeResid, Unk (4.0 Scale Only)</p>
+</div>
+<div class="info-box">
+<h3>📌 Domestic Analysis</h3>
+<p><strong>88 students:</strong> USA (82), PeResid (5), Unk (1)</p>
+<p><strong>GPA:</strong> 2.24-4.00 | Avg: 3.49 | Median: 3.57</p>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-value">88</div><div class="stat-label">Total</div></div>
+<div class="stat-card"><div class="stat-value">58</div><div class="stat-label">Admitted</div></div>
+<div class="stat-card"><div class="stat-value">30</div><div class="stat-label">Rejected</div></div>
+<div class="stat-card"><div class="stat-value">65.9%</div><div class="stat-label">Accept Rate</div></div>
+</div>
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">📊 Distribution Histogram</div>
+<canvas id="domesticHist"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">🎯 Threshold Analysis (GPA 3.0)</div>
+<canvas id="domesticHyp"></canvas>
+</div>
+</div>
+<div class="chart-card full">
+<div class="chart-title">📈 Acceptance Rate Trend Line</div>
+<canvas id="domesticTrend"></canvas>
+</div>
+<div class="chart-card full">
+<div class="chart-title">🎲 3D-Style Visualization (Grouped Bars)</div>
+<canvas id="domestic3D"></canvas>
+</div>
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">Acceptance by GPA Range</div>
+<canvas id="domesticAcc"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">Stacked: Admitted vs Rejected</div>
+<canvas id="domesticStack"></canvas>
+</div>
+</div>
+<div class="info-box">
+<h3>🎯 Hypothesis Result</h3>
+<p><strong>Threshold: GPA 3.0</strong></p>
+<p>GPA ≥3.0: 68% acceptance (79 students)</p>
+<p>GPA <3.0: 55% acceptance (9 students)</p>
+</div>
+<div class="chart-card">
+<div class="chart-title">Detailed Statistics</div>
+<table class="data-table">
+<thead><tr><th>GPA Range</th><th>Total</th><th>Admitted</th><th>Rejected</th><th>Rate</th></tr></thead>
+<tbody id="domTable"></tbody>
+</table>
+</div>
+</div>
+
+<!-- INTERNATIONAL TAB -->
+<div id="international" class="tab-content">
+<div class="header">
+<h1>🌍 International Students</h1>
+<p>Intl Citizens (Mixed Scales: 4.0, 10.0, 100)</p>
+</div>
+<div class="info-box">
+<h3>📌 International Analysis</h3>
+<p><strong>473 students</strong> with multiple GPA scales:</p>
+<p>• 4.0 scale: 368 students | • 10.0 scale: 102 students | • 100 scale: 3 students</p>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-value">473</div><div class="stat-label">Total</div></div>
+<div class="stat-card"><div class="stat-value">247</div><div class="stat-label">Admitted</div></div>
+<div class="stat-card"><div class="stat-value">226</div><div class="stat-label">Rejected</div></div>
+<div class="stat-card"><div class="stat-value">52.2%</div><div class="stat-label">Accept Rate</div></div>
+</div>
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">📊 Distribution Histogram (All Scales)</div>
+<canvas id="intlHist"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">🎯 Threshold (GPA 3.0 on 4.0 scale)</div>
+<canvas id="intlHyp"></canvas>
+</div>
+</div>
+<div class="chart-card full">
+<div class="chart-title">📈 Acceptance Trend (4.0 Scale Students)</div>
+<canvas id="intlTrend"></canvas>
+</div>
+<div class="chart-card full">
+<div class="chart-title">🎲 3D-Style Visualization (All Scales)</div>
+<canvas id="intl3D"></canvas>
+</div>
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">Acceptance by GPA Range</div>
+<canvas id="intlAcc"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">Stacked: Admitted vs Rejected</div>
+<canvas id="intlStack"></canvas>
+</div>
+</div>
+<div class="alert-box">
+<h3>⚠️ Key Findings - International</h3>
+<p><strong>4.0 scale students (368):</strong></p>
+<p>• 3.0-3.5: 59.2% acceptance (BEST odds!)</p>
+<p>• 3.5-4.0: 46.6% acceptance (surprisingly LOWER!)</p>
+<p style="margin-top:10px"><strong>10.0 scale students (102):</strong></p>
+<p>• 7.0-9.0: 70-73% acceptance (Excellent!)</p>
+<p>• Below 7.0: 10-48% acceptance (Challenging)</p>
+</div>
+<div class="chart-card">
+<div class="chart-title">Detailed Statistics (All Scales)</div>
+<table class="data-table">
+<thead><tr><th>GPA Range</th><th>Total</th><th>Admitted</th><th>Rejected</th><th>Rate</th></tr></thead>
+<tbody id="intlTable"></tbody>
+</table>
+</div>
+</div>
+
+<!-- BY COURSE TAB -->
+<div id="by-course" class="tab-content">
+<div class="header">
+<h1>🎯 Analysis by Course/Major</h1>
+<p>Program-Specific Acceptance Rates</p>
+</div>
+<div class="info-box">
+<h3>📌 Summary</h3>
+<p><strong>Most Selective:</strong> Applied Mathematics (26.9%), Mathematics (28.9%)</p>
+<p><strong>Least Selective:</strong> Electrical Engineering (66.9%)</p>
+<p style="margin-top:10px"><strong>Key Insight:</strong> Math programs are brutal for international students (15-16% acceptance)</p>
+</div>
+
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-value">5</div><div class="stat-label">Programs</div></div>
+<div class="stat-card"><div class="stat-value">26.9%</div><div class="stat-label">Lowest (Applied Math)</div></div>
+<div class="stat-card"><div class="stat-value">66.9%</div><div class="stat-label">Highest (EE)</div></div>
+<div class="stat-card"><div class="stat-value">40.0%</div><div class="stat-label">Avg Gap (Dom-Intl)</div></div>
+</div>
+
+<div class="major-grid">
+<div class="major-card selective">
+<div class="major-title">📐 Mathematics</div>
+<p class="negative">28.9% Overall Acceptance</p>
+<div class="major-stats">
+<div class="major-stat"><div class="major-stat-value">38</div><div class="major-stat-label">Total Apps</div></div>
+<div class="major-stat"><div class="major-stat-value">42.1%</div><div class="major-stat-label">Domestic</div></div>
+<div class="major-stat"><div class="major-stat-value">15.8%</div><div class="major-stat-label">International</div></div>
+</div>
+</div>
+
+<div class="major-card selective">
+<div class="major-title">📊 Applied Mathematics</div>
+<p class="negative">26.9% Overall Acceptance</p>
+<div class="major-stats">
+<div class="major-stat"><div class="major-stat-value">26</div><div class="major-stat-label">Total Apps</div></div>
+<div class="major-stat"><div class="major-stat-value">66.7%</div><div class="major-stat-label">Domestic</div></div>
+<div class="major-stat"><div class="major-stat-value">15.0%</div><div class="major-stat-label">International</div></div>
+</div>
+</div>
+
+<div class="major-card moderate">
+<div class="major-title">💻 Computer Science (EN)</div>
+<p class="neutral">52.4% Overall Acceptance</p>
+<div class="major-stats">
+<div class="major-stat"><div class="major-stat-value">267</div><div class="major-stat-label">Total Apps</div></div>
+<div class="major-stat"><div class="major-stat-value">69.6%</div><div class="major-stat-label">Domestic</div></div>
+<div class="major-stat"><div class="major-stat-value">50.8%</div><div class="major-stat-label">International</div></div>
+</div>
+</div>
+
+<div class="major-card moderate">
+<div class="major-title">🔧 Computer Engineering</div>
+<p class="neutral">58.3% Overall Acceptance</p>
+<div class="major-stats">
+<div class="major-stat"><div class="major-stat-value">84</div><div class="major-stat-label">Total Apps</div></div>
+<div class="major-stat"><div class="major-stat-value">80.0%</div><div class="major-stat-label">Domestic</div></div>
+<div class="major-stat"><div class="major-stat-value">53.6%</div><div class="major-stat-label">International</div></div>
+</div>
+</div>
+
+<div class="major-card favorable">
+<div class="major-title">⚡ Electrical Engineering</div>
+<p class="positive">66.9% Overall Acceptance</p>
+<div class="major-stats">
+<div class="major-stat"><div class="major-stat-value">145</div><div class="major-stat-label">Total Apps</div></div>
+<div class="major-stat"><div class="major-stat-value">72.0%</div><div class="major-stat-label">Domestic</div></div>
+<div class="major-stat"><div class="major-stat-value">65.8%</div><div class="major-stat-label">International</div></div>
+</div>
+</div>
+</div>
+
+<div class="charts-grid">
+<div class="chart-card">
+<div class="chart-title">📊 Histogram - Applications by Major</div>
+<canvas id="majorHist"></canvas>
+</div>
+<div class="chart-card">
+<div class="chart-title">Selectivity Comparison</div>
+<canvas id="majorComp"></canvas>
+</div>
+</div>
+
+<div class="chart-card full">
+<div class="chart-title">📈 Acceptance Rate Trend Lines by Major</div>
+<canvas id="majorTrend"></canvas>
+</div>
+
+<div class="chart-card full">
+<div class="chart-title">🎲 3D-Style Comparison (Domestic vs International)</div>
+<canvas id="major3D"></canvas>
+</div>
+
+<div class="chart-card">
+<div class="chart-title">Complete Statistics by Major</div>
+<table class="data-table">
+<thead><tr><th>Major</th><th>Total</th><th>Overall%</th><th>Dom%</th><th>Intl%</th><th>Gap</th></tr></thead>
+<tbody id="majorTable"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+const domData=[
+{GPA_Range:"0-2.5",Total:4,Admitted:2,Rejected:2,Accept_Rate_Pct:50},
+{GPA_Range:"2.5-3.0",Total:5,Admitted:3,Rejected:2,Accept_Rate_Pct:60},
+{GPA_Range:"3.0-3.5",Total:28,Admitted:20,Rejected:8,Accept_Rate_Pct:71.4},
+{GPA_Range:"3.5-4.0",Total:51,Admitted:33,Rejected:18,Accept_Rate_Pct:64.7}
+];
+
+const intlData=[
+{GPA_Range:"0-2.5 (4.0)",Total:13,Admitted:5,Rejected:8,Accept_Rate_Pct:38.5},
+{GPA_Range:"2.5-3.0 (4.0)",Total:105,Admitted:47,Rejected:58,Accept_Rate_Pct:44.8},
+{GPA_Range:"3.0-3.5 (4.0)",Total:147,Admitted:87,Rejected:60,Accept_Rate_Pct:59.2},
+{GPA_Range:"3.5-4.0 (4.0)",Total:103,Admitted:48,Rejected:55,Accept_Rate_Pct:46.6},
+{GPA_Range:"4.0-5.0 (10)",Total:21,Admitted:10,Rejected:11,Accept_Rate_Pct:47.6},
+{GPA_Range:"6.0-7.0 (10)",Total:10,Admitted:1,Rejected:9,Accept_Rate_Pct:10},
+{GPA_Range:"7.0-8.0 (10)",Total:37,Admitted:27,Rejected:10,Accept_Rate_Pct:73},
+{GPA_Range:"8.0-9.0 (10)",Total:30,Admitted:21,Rejected:9,Accept_Rate_Pct:70},
+{GPA_Range:"9.0-10.0 (10)",Total:4,Admitted:1,Rejected:3,Accept_Rate_Pct:25}
+];
+
+const majorData={
+"Applied Mathematics":{total:26,accept:26.9,dom:66.7,intl:15.0},
+"Mathematics":{total:38,accept:28.9,dom:42.1,intl:15.8},
+"Computer Science (EN)":{total:267,accept:52.4,dom:69.6,intl:50.8},
+"Computer Engineering":{total:84,accept:58.3,dom:80.0,intl:53.6},
+"Electrical Engineering":{total:145,accept:66.9,dom:72.0,intl:65.8}
+};
+
+const cfg={responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'#f1f5f9',font:{size:13}}},tooltip:{backgroundColor:'rgba(17,24,39,0.95)',padding:15,titleFont:{size:14,weight:'bold'},bodyFont:{size:13},borderColor:'#3b82f6',borderWidth:1}},scales:{y:{grid:{color:'#1e293b'},ticks:{color:'#94a3b8'}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}};
+
+function getColor(r){return r>=65?'#10b981':r>=55?'#3b82f6':r>=45?'#f59e0b':'#ef4444'}
+
+// Wait for DOM to load
+window.addEventListener('DOMContentLoaded', function() {
+
+// OVERALL TAB
+new Chart(document.getElementById('overallDist'),{type:'doughnut',data:{labels:['Domestic (88)','International (473)'],datasets:[{data:[88,473],backgroundColor:['#3b82f6','#10b981'],borderWidth:3,borderColor:'#111827'}]},options:{...cfg,plugins:{...cfg.plugins,legend:{...cfg.plugins.legend,position:'bottom'}}}});
+
+new Chart(document.getElementById('overallComp'),{type:'bar',data:{labels:['Domestic','International'],datasets:[{label:'Acceptance Rate %',data:[65.9,52.2],backgroundColor:['#3b82f6','#10b981'],borderRadius:10}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+const allData=[...domData,...intlData.slice(0,4)];
+new Chart(document.getElementById('overallTrend'),{type:'line',data:{labels:allData.map(d=>d.GPA_Range),datasets:[{label:'Acceptance Rate %',data:allData.map(d=>d.Accept_Rate_Pct),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.2)',borderWidth:3,tension:0.3,fill:true,pointRadius:5,pointHoverRadius:8,pointBackgroundColor:'#3b82f6'}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('overallHist'),{type:'bar',data:{labels:allData.map(d=>d.GPA_Range),datasets:[{label:'Total Students',data:allData.map(d=>d.Total),backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:2,borderRadius:10}]},options:cfg});
+
+// 3D-style using grouped bar chart
+new Chart(document.getElementById('overall3D'),{type:'bar',data:{labels:allData.map(d=>d.GPA_Range),datasets:[{label:'Admitted',data:allData.map(d=>d.Admitted),backgroundColor:'#10b981',borderRadius:8},{label:'Rejected',data:allData.map(d=>d.Rejected),backgroundColor:'#ef4444',borderRadius:8}]},options:{...cfg,plugins:{...cfg.plugins,title:{display:true,text:'Grouped Bar Chart - Admitted vs Rejected',color:'#f1f5f9',font:{size:16}}}}});
+
+// DOMESTIC TAB
+new Chart(document.getElementById('domesticHist'),{type:'bar',data:{labels:domData.map(x=>x.GPA_Range),datasets:[{label:'Number of Students',data:domData.map(x=>x.Total),backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:2,borderRadius:10}]},options:cfg});
+
+const domBelow=domData.slice(0,2);const domAbove=domData.slice(2);
+new Chart(document.getElementById('domesticHyp'),{type:'bar',data:{labels:['GPA < 3.0','GPA ≥ 3.0'],datasets:[{label:'Admitted',data:[domBelow.reduce((s,x)=>s+x.Admitted,0),domAbove.reduce((s,x)=>s+x.Admitted,0)],backgroundColor:'#10b981',borderRadius:10},{label:'Rejected',data:[domBelow.reduce((s,x)=>s+x.Rejected,0),domAbove.reduce((s,x)=>s+x.Rejected,0)],backgroundColor:'#ef4444',borderRadius:10}]},options:{...cfg,scales:{y:{...cfg.scales.y,stacked:true},x:{...cfg.scales.x,stacked:true}}}});
+
+new Chart(document.getElementById('domesticTrend'),{type:'line',data:{labels:domData.map(x=>x.GPA_Range),datasets:[{label:'Acceptance Rate %',data:domData.map(x=>x.Accept_Rate_Pct),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.2)',borderWidth:3,tension:0.3,fill:true,pointRadius:5,pointHoverRadius:8}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('domestic3D'),{type:'bar',data:{labels:domData.map(x=>x.GPA_Range),datasets:[{label:'Admitted',data:domData.map(x=>x.Admitted),backgroundColor:'#10b981',borderRadius:8},{label:'Rejected',data:domData.map(x=>x.Rejected),backgroundColor:'#ef4444',borderRadius:8}]},options:{...cfg,plugins:{...cfg.plugins,title:{display:true,text:'Grouped Bar Chart - Admitted vs Rejected',color:'#f1f5f9',font:{size:16}}}}});
+
+new Chart(document.getElementById('domesticAcc'),{type:'bar',data:{labels:domData.map(x=>x.GPA_Range),datasets:[{data:domData.map(x=>x.Accept_Rate_Pct),backgroundColor:domData.map(x=>getColor(x.Accept_Rate_Pct)),borderRadius:10}]},options:{...cfg,plugins:{...cfg.plugins,legend:{display:false}},scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('domesticStack'),{type:'bar',data:{labels:domData.map(x=>x.GPA_Range),datasets:[{label:'Admitted',data:domData.map(x=>x.Admitted),backgroundColor:'#10b981',borderRadius:10},{label:'Rejected',data:domData.map(x=>x.Rejected),backgroundColor:'#ef4444',borderRadius:10}]},options:{...cfg,scales:{y:{...cfg.scales.y,stacked:true},x:{...cfg.scales.x,stacked:true}}}});
+
+document.getElementById('domTable').innerHTML=domData.map(r=>`<tr><td style="font-weight:600;color:#f1f5f9">${r.GPA_Range}</td><td>${r.Total}</td><td class="positive">${r.Admitted}</td><td class="negative">${r.Rejected}</td><td class="${r.Accept_Rate_Pct>=65?'positive':r.Accept_Rate_Pct>=50?'neutral':'negative'}">${r.Accept_Rate_Pct}%</td></tr>`).join('');
+
+// INTERNATIONAL TAB
+new Chart(document.getElementById('intlHist'),{type:'bar',data:{labels:intlData.map(x=>x.GPA_Range),datasets:[{label:'Number of Students',data:intlData.map(x=>x.Total),backgroundColor:'rgba(16,185,129,0.7)',borderColor:'#10b981',borderWidth:2,borderRadius:10}]},options:cfg});
+
+const intlBelow=intlData.slice(0,2);const intlAbove=intlData.slice(2,4);
+new Chart(document.getElementById('intlHyp'),{type:'bar',data:{labels:['GPA < 3.0 (4.0 scale)','GPA ≥ 3.0 (4.0 scale)'],datasets:[{label:'Admitted',data:[intlBelow.reduce((s,x)=>s+x.Admitted,0),intlAbove.reduce((s,x)=>s+x.Admitted,0)],backgroundColor:'#10b981',borderRadius:10},{label:'Rejected',data:[intlBelow.reduce((s,x)=>s+x.Rejected,0),intlAbove.reduce((s,x)=>s+x.Rejected,0)],backgroundColor:'#ef4444',borderRadius:10}]},options:{...cfg,scales:{y:{...cfg.scales.y,stacked:true},x:{...cfg.scales.x,stacked:true}}}});
+
+new Chart(document.getElementById('intlTrend'),{type:'line',data:{labels:intlData.slice(0,4).map(x=>x.GPA_Range),datasets:[{label:'Acceptance Rate %',data:intlData.slice(0,4).map(x=>x.Accept_Rate_Pct),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.2)',borderWidth:3,tension:0.3,fill:true,pointRadius:5,pointHoverRadius:8}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('intl3D'),{type:'bar',data:{labels:intlData.map(x=>x.GPA_Range),datasets:[{label:'Admitted',data:intlData.map(x=>x.Admitted),backgroundColor:'#10b981',borderRadius:8},{label:'Rejected',data:intlData.map(x=>x.Rejected),backgroundColor:'#ef4444',borderRadius:8}]},options:{...cfg,plugins:{...cfg.plugins,title:{display:true,text:'Grouped Bar Chart - All Scales',color:'#f1f5f9',font:{size:16}}}}});
+
+new Chart(document.getElementById('intlAcc'),{type:'bar',data:{labels:intlData.map(x=>x.GPA_Range),datasets:[{data:intlData.map(x=>x.Accept_Rate_Pct),backgroundColor:intlData.map(x=>getColor(x.Accept_Rate_Pct)),borderRadius:10}]},options:{...cfg,plugins:{...cfg.plugins,legend:{display:false}},scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('intlStack'),{type:'bar',data:{labels:intlData.map(x=>x.GPA_Range),datasets:[{label:'Admitted',data:intlData.map(x=>x.Admitted),backgroundColor:'#10b981',borderRadius:10},{label:'Rejected',data:intlData.map(x=>x.Rejected),backgroundColor:'#ef4444',borderRadius:10}]},options:{...cfg,scales:{y:{...cfg.scales.y,stacked:true},x:{...cfg.scales.x,stacked:true}}}});
+
+document.getElementById('intlTable').innerHTML=intlData.map(r=>`<tr><td style="font-weight:600;color:#f1f5f9">${r.GPA_Range}</td><td>${r.Total}</td><td class="positive">${r.Admitted}</td><td class="negative">${r.Rejected}</td><td class="${r.Accept_Rate_Pct>=65?'positive':r.Accept_Rate_Pct>=45?'neutral':'negative'}">${r.Accept_Rate_Pct}%</td></tr>`).join('');
+
+// BY COURSE TAB
+const majors=Object.keys(majorData);
+
+new Chart(document.getElementById('majorHist'),{type:'bar',data:{labels:majors,datasets:[{label:'Total Applications',data:Object.values(majorData).map(d=>d.total),backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:2,borderRadius:10}]},options:cfg});
+
+new Chart(document.getElementById('majorComp'),{type:'bar',data:{labels:majors,datasets:[{label:'Overall %',data:Object.values(majorData).map(x=>x.accept),backgroundColor:'#3b82f6',borderRadius:8},{label:'Domestic %',data:Object.values(majorData).map(x=>x.dom),backgroundColor:'#10b981',borderRadius:8},{label:'International %',data:Object.values(majorData).map(x=>x.intl),backgroundColor:'#f59e0b',borderRadius:8}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('majorTrend'),{type:'line',data:{labels:majors,datasets:[{label:'Overall',data:Object.values(majorData).map(x=>x.accept),borderColor:'#3b82f6',borderWidth:2,tension:0.3,pointRadius:5},{label:'Domestic',data:Object.values(majorData).map(x=>x.dom),borderColor:'#10b981',borderWidth:2,tension:0.3,pointRadius:5},{label:'International',data:Object.values(majorData).map(x=>x.intl),borderColor:'#f59e0b',borderWidth:2,tension:0.3,pointRadius:5}]},options:{...cfg,scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+new Chart(document.getElementById('major3D'),{type:'bar',data:{labels:majors,datasets:[{label:'Domestic %',data:Object.values(majorData).map(x=>x.dom),backgroundColor:'#10b981',borderRadius:8},{label:'International %',data:Object.values(majorData).map(x=>x.intl),backgroundColor:'#f59e0b',borderRadius:8}]},options:{...cfg,plugins:{...cfg.plugins,title:{display:true,text:'Grouped Bar Chart - Domestic vs International',color:'#f1f5f9',font:{size:16}}},scales:{...cfg.scales,y:{...cfg.scales.y,max:100}}}});
+
+document.getElementById('majorTable').innerHTML=Object.entries(majorData).sort((a,b)=>a[1].accept-b[1].accept).map(([n,d])=>`<tr><td style="font-weight:600;color:#f1f5f9">${n}</td><td>${d.total}</td><td class="${d.accept>=60?'positive':d.accept>=50?'neutral':'negative'}">${d.accept}%</td><td class="${d.dom>=60?'positive':'neutral'}">${d.dom}%</td><td class="${d.intl>=60?'positive':d.intl>=40?'neutral':'negative'}">${d.intl}%</td><td class="neutral">${Math.abs(d.dom-d.intl).toFixed(1)}%</td></tr>`).join('');
+
+}); // End DOMContentLoaded
+
+function showTab(n){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));document.getElementById(n).classList.add('active');document.querySelector(`[onclick="showTab('${n}')"]`).classList.add('active')}
+</script>
+</body>
+</html>
